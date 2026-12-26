@@ -1,0 +1,28 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const {attachRooms}=require("./rooms");
+
+test("public rooms enforce membership and use the authenticated sender",async()=>{
+  const handlers={}, events=[],joined=new Set();
+  const socket={connected:true,data:{name:"Alice"},on:(k,f)=>{handlers[k]=f;},
+    emit:(...args)=>events.push(args),join:k=>joined.add(k),leave:k=>joined.delete(k)};
+  const io={on:(_,f)=>f(socket),to:k=>({emit:(event,data)=>events.push([k,event,data])})};
+  const db={create:async x=>x,find:()=>({sort:()=>({limit:n=>{
+    assert.equal(n,50);return [2,1];
+  }})})};
+  attachRooms(io,db);
+  await handlers.joinRoom("a");
+  assert.deepEqual(events.pop(),["loadMessages",[1,2]]);
+  await handlers.joinRoom("b");
+  assert.deepEqual([...joined],["chat:b"]);
+  await handlers.sendRoomMessage({room:"a",text:"test"});
+  assert.equal(events.pop()[0],"roomError");
+  await handlers.sendRoomMessage({room:"b",text:" hello ",username:"Other"});
+  const [channel,,data]=events.pop();
+  assert.equal(channel,"chat:b");
+  assert.equal(data.username,"Alice");
+  assert.equal(data.text,"hello");
+  db.create=async()=>{throw Error()};
+  await handlers.sendRoomMessage({room:"b",text:"test"});
+  assert.equal(events.pop()[0],"roomError");
+});
