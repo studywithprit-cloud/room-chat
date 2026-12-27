@@ -7,3 +7,7 @@ Authenticated users can join named public rooms. A room name is not a password. 
 Use Node 22 and local MongoDB. In server run npm ci and node --test rooms.test.js. Provide MONGO_URI and JWT_SECRET privately, then run npm start. Create a fictional test account with POST /api/auth/register using name, email and password. In client run npm ci and npm start. Sign in and enter a room such as study-group.
 
 The room test uses simulated sockets and storage. Use local test accounts only. The unrelated prototype endpoints, account lifecycle and production deployment need separate review.
+
+## Block sends after failed room transitions
+
+Wait for room history before sending. If joining fails, select a room again before retrying.

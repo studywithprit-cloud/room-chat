@@ -17,8 +17,9 @@ function attachRooms(io, Message) {
         const recent = await Message.find({room:name}).sort({createdAt:-1}).limit(50);
         if (!socket.connected) return;
         if (current) await socket.leave("chat:"+current);
-        current = name;
+        current = null;
         await socket.join("chat:"+name);
+        current = name;
         socket.emit("loadMessages",recent.reverse());
       } catch {
         socket.emit("roomError","Could not load this room.");

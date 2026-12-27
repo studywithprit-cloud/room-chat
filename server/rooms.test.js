@@ -22,6 +22,12 @@ test("public rooms enforce membership and use the authenticated sender",async()=
   assert.equal(channel,"chat:b");
   assert.equal(data.username,"Alice");
   assert.equal(data.text,"hello");
+  socket.join=async()=>{throw Error("offline")};
+  await handlers.joinRoom("c");
+  await handlers.sendRoomMessage({room:"c",text:"blocked"});
+  assert.equal(events.pop()[0],"roomError");
+  socket.join=k=>joined.add(k);
+  await handlers.joinRoom("b");
   db.create=async()=>{throw Error()};
   await handlers.sendRoomMessage({room:"b",text:"test"});
   assert.equal(events.pop()[0],"roomError");
