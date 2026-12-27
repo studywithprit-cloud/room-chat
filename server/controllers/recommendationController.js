@@ -1,6 +1,10 @@
 exports.getRecommendations = async (req, res) => {
   try {
-    const { tasks } = req.body;
+    const { tasks } = req.body || {};
+    if (!Array.isArray(tasks) || tasks.length > 100 ||
+        tasks.some(t => typeof t !== "string" || t.length > 500)) {
+      return res.status(400).json({msg:"Provide up to 100 short task titles."});
+    }
 
     let recommendations = [];
 

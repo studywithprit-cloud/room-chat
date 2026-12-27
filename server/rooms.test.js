@@ -32,3 +32,23 @@ test("public rooms enforce membership and use the authenticated sender",async()=
   await handlers.sendRoomMessage({room:"b",text:"test"});
   assert.equal(events.pop()[0],"roomError");
 });
+
+test("task removal is scoped to the signed-in owner",async t=>{
+  const Task=require("./models/Task");
+  const {deleteTask}=require("./controllers/taskController");
+  const id="a".repeat(24);
+  const res={json:x=>x,status(code){this.code=code;return this}};
+  t.mock.method(Task,"findOneAndDelete",async query=>{
+    assert.deepEqual(query,{_id:id,userId:"alice"});
+    return null;
+  });
+  await deleteTask({user:{id:"alice"},params:{id}},res);
+  assert.equal(res.code,404);
+});
+
+test("malformed recommendations return a validation error",async ()=>{
+  const {getRecommendations}=require("./controllers/recommendationController");
+  const res={status(n){this.code=n;return this},json:x=>x};
+  await getRecommendations({body:{tasks:[null]}},res);
+  assert.equal(res.code,400);
+});

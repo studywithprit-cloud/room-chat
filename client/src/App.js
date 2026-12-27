@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { io } from "socket.io-client";
 
+let sessionToken = "";
+try { sessionToken = localStorage.getItem("token") || ""; } catch { /* In-memory login */ }
+
 const socket = io("http://localhost:5000", {
   autoConnect:false,
-  auth: callback => callback({token:localStorage.getItem("token")})
+  auth: callback => callback({token:sessionToken})
 });
 
 function App() {
@@ -24,7 +27,7 @@ function App() {
     socket.on("disconnect",()=>setJoined(false));
     socket.on("roomError",setError);
     socket.on("identity",name=>{ setUsername(name); setError(""); });
-    if (localStorage.getItem("token")) socket.connect();
+    if (sessionToken) socket.connect();
     else setError("Sign in to join public rooms.");
     socket.on("loadMessages", (messages) => {
       setJoined(true);
@@ -47,10 +50,22 @@ function App() {
     };
   }, []);
 
+  function signOut() {
+    sessionToken = "";
+    try { localStorage.removeItem("token"); } catch { /* In-memory login */ }
+    socket.disconnect();
+    setUsername("");
+    setChat([]);
+    setJoined(false);
+    setRoom("");
+    setMessage("");
+    setError("Sign in to join public rooms.");
+  }
+
   const joinRoom = () => {
     if (!room) return;
 
-    if (!localStorage.getItem("token")) return setError("Sign in first.");
+    if (!sessionToken) return setError("Sign in first.");
     setError("");
     socket.emit("joinRoom", room.trim());
     setRoom(room.trim());
@@ -81,7 +96,8 @@ function App() {
       });
       const data = await response.json();
       if (!response.ok || !data.token) throw new Error();
-      localStorage.setItem("token",data.token);
+      sessionToken = data.token;
+      try { localStorage.setItem("token",data.token); } catch { /* In-memory login */ }
       setUsername(data.name);
       socket.disconnect();
       socket.connect();
@@ -94,6 +110,7 @@ function App() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
         <div className="backdrop-blur-lg bg-white/10 border border-white/20 p-10 rounded-2xl shadow-2xl w-full max-w-[400px]">
+          {username && <button onClick={signOut}>Sign out</button>}
           <form onSubmit={login} className="flex flex-col gap-2 text-black">
             <input aria-label="Email" required type="email" name="email" placeholder="Email"/>
             <input aria-label="Password" required type="password" name="password" placeholder="Password"/>
@@ -165,13 +182,7 @@ function App() {
             ))}
           </div>
 
-          <button onClick={()=>{
-            socket.disconnect();
-            setUsername("");
-            localStorage.removeItem("token");
-            setChat([]);
-            setJoined(false);
-          }}>Sign out</button>
+          <button onClick={signOut}>Sign out</button>
           <div className="flex gap-4">
             <input
               value={message}

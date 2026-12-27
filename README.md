@@ -11,3 +11,5 @@ The room test uses simulated sockets and storage. Use local test accounts only. 
 ## Block sends after failed room transitions
 
 Wait for room history before sending. If joining fails, select a room again before retrying.
+
+Task deletion requires both the signed-in owner and task ID. A missing or inaccessible task returns 404. Use this project as a local exercise with fictional accounts. Verify database access rules against your own test instance before hosting.
